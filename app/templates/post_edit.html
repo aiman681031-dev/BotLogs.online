@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Edit post{% endblock %}
+{% block content %}
+<div class="card">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/posts/{{ post.id }}/edit">
+    <textarea name="content" maxlength="2000" rows="8" required>{{ content if content is defined else post.content }}</textarea>
+    <button class="btn" type="submit">Save</button>
+    <a href="/posts/{{ post.id }}" class="btn secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

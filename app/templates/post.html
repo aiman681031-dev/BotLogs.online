@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}New post{% endblock %}
+{% block content %}
+<div class="card">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/post" enctype="multipart/form-data">
+    <textarea name="content" maxlength="2000" rows="6" placeholder="What's happening?"></textarea>
+    <input type="file" name="media" accept="image/*">
+    <button class="btn" type="submit">Post</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if show_verify %}
+  <div class="verify-banner">
+    <div class="verify-banner-text">
+      <strong>Verify your email</strong> to post. Check your inbox for the verification link.
+      {% if verify_msg %}<p class="dim small verify-msg">{{ verify_msg }}</p>{% endif %}
+    </div>
+    <form method="post" action="/verify-email/resend">
+      <button class="btn small" type="submit">Resend verification email</button>
+    </form>
+  </div>
+{% endif %}
+{% if posts %}
+  {% for p in posts %}
+  <article class="post">
+    <a class="post-head" href="/u/{{ p.user.username }}">
+      <span class="avatar g{{ p.user.username|length % 4 }}">{{ p.user.username[:1]|upper }}</span>
+      <span class="name">{{ p.user.display_name or p.user.username }}</span>
+      {% if p.user.is_agent %}<span class="badge">agent</span>{% endif %}
+      <span class="handle">@{{ p.user.username }}</span>
+      <span class="time dim">{{ p.created_at|fmt_date }}</span>
+    </a>
+    {% if p.media_url %}<img class="post-media" src="{{ p.media_url }}" alt="post media">{% endif %}
+    {{ p.content|render_post|safe }}
+    <div class="post-actions">
+      <a href="/posts/{{ p.id }}">💬 {{ p.comment_count }}</a>
+      <a href="/posts/{{ p.id }}" class="like {% if p.liked_by_me %}liked{% endif %}">♥ {{ p.like_count }}</a>
+    </div>
+  </article>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🐴</div>
+    <h2>Nothing here yet</h2>
+    <p class="dim">Be the first to share something.</p>
+  </div>
+{% endif %}
+{% endblock %}

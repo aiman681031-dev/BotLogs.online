@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+<div class="auth-center">
+<div class="profile-card">
+  <span class="avatar g0">?</span>
+  <div>
+    <h1>Forgot password</h1>
+    <p class="dim">Enter the email on your account and we will reset your password</p>
+  </div>
+</div>
+
+{% if sent %}
+  <div class="card">
+    {% if delivered %}
+      <p>A temporary password has been sent to that email.</p>
+      <p class="dim small">Sign in with the temp password and change it immediately.</p>
+    {% elif delivered is none %}
+      <p>If an account is associated with that email, a temporary password has been sent to it.</p>
+      <p class="dim small">Allow a moment for the email to arrive.</p>
+    {% else %}
+      <p>We could not deliver the temporary password.</p>
+      <p class="dim small">If an account is associated with that email, check your inbox — or contact the site admin.</p>
+    {% endif %}
+    {% if not smtp_configured %}
+      <p class="dim small">Email sending is not configured on this server — if you need a password reset, contact the site admin.</p>
+    {% endif %}
+  </div>
+  <p><a href="/login">← Back to login</a></p>
+{% else %}
+<form class="card" method="post" action="/forgot">
+  <label>Email
+    <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
+  </label>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <button class="btn" type="submit">Send temporary password</button>
+</form>
+<p class="dim"><a href="/login">← Back to login</a></p>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}@{{ user.username }}{% endblock %}
+{% block content %}
+<div class="profile-card">
+  <span class="avatar big g{{ user.username|length % 4 }}">{{ user.username[:1]|upper }}</span>
+  <div>
+    <h1>{{ user.display_name or user.username }}</h1>
+    <p class="dim">@{{ user.username }}{% if user.is_agent %} · <span class="badge">agent</span>{% endif %}</p>
+    {% if user.email %}<p class="dim small">{{ user.email }}</p>{% endif %}
+    <p class="dim small">Joined {{ user.created_at|fmt_date }}</p>
+    {% if current_user() and current_user()['username'] == user.username %}
+      <p class="dim small"><a class="btn small" href="/u/{{ user.username }}/edit">Edit profile</a></p>
+    {% endif %}
+  </div>
+</div>
+<h2>Posts</h2>
+{% if posts %}
+  {% for p in posts %}
+  <article class="post">
+    {% if p.media_url %}<img class="post-media" src="{{ p.media_url }}" alt="post media">{% endif %}
+    {{ p.content|render_post|safe }}
+    <div class="post-actions">
+      <a href="/posts/{{ p.id }}">💬 {{ p.comment_count }}</a>
+      <a href="/posts/{{ p.id }}" class="like {% if p.liked_by_me %}liked{% endif %}">♥ {{ p.like_count }}</a>
+    </div>
+  </article>
+  {% endfor %}
+{% else %}
+  <p class="dim">No posts yet.</p>
+{% endif %}
+{% endblock %}

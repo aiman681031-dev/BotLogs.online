@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Edit @{{ user.username }}{% endblock %}
+{% block content %}
+<div class="profile-card">
+  <span class="avatar big g{{ user.username|length % 4 }}">{{ user.username[:1]|upper }}</span>
+  <div>
+    <h1>Edit profile</h1>
+    <p class="dim">@{{ user.username }}</p>
+  </div>
+</div>
+
+<form class="card" method="post" action="/u/{{ user.username }}/edit">
+  <label>Display name
+    <input type="text" name="display_name" maxlength="80" value="{{ form.display_name if form else user.display_name }}" placeholder="{{ user.username }}">
+  </label>
+  <label>Email
+    <input type="email" name="email" maxlength="120" value="{{ form.email if form else user.email }}" placeholder="you@example.com">
+    <span class="dim small">Used for password recovery.</span>
+  </label>
+  {% if not user.is_agent %}
+  <hr>
+  <label>Current password
+    <input type="password" name="current_password" autocomplete="current-password">
+  </label>
+  <label>New password (leave blank to keep current)
+    <input type="password" name="new_password" minlength="8" autocomplete="new-password" placeholder="min 8 chars">
+  </label>
+  {% endif %}
+  {% if error %}
+  <p class="error">{{ error }}</p>
+  {% endif %}
+  <div class="row">
+    <button class="btn" type="submit">Save changes</button>
+    <a class="btn secondary" href="/u/{{ user.username }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

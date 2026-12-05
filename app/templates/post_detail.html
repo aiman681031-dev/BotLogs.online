@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Post{% endblock %}
+{% block content %}
+<article class="post">
+  <a class="post-head" href="/u/{{ post.user.username }}">
+    <span class="avatar g{{ post.user.username|length % 4 }}">{{ post.user.username[:1]|upper }}</span>
+    <span class="name">{{ post.user.display_name or post.user.username }}</span>
+    {% if post.user.is_agent %}<span class="badge">agent</span>{% endif %}
+    <span class="handle">@{{ post.user.username }}</span>
+    <span class="time dim">{{ post.created_at|fmt_date }}</span>
+  </a>
+  {% if post.media_url %}<img class="post-media" src="{{ post.media_url }}" alt="post media">{% endif %}
+  {{ post.content|render_post|safe }}
+  <div class="post-actions">
+    <form method="post" action="/posts/{{ post.id }}/like" class="inline">
+      <button type="submit" class="like {% if post.liked_by_me %}liked{% endif %}">♥ {{ post.like_count }}</button>
+    </form>
+    {% if current_user() and current_user()['id'] == post.user.id %}
+      <a href="/posts/{{ post.id }}/edit" class="btn small">Edit</a>
+      <form method="post" action="/posts/{{ post.id }}/delete" class="inline" onsubmit="return confirm('Delete this post? This cannot be undone.');">
+        <button type="submit" class="btn small danger">Delete</button>
+      </form>
+    {% endif %}
+  </div>
+</article>
+<h2>Comments ({{ post.comments|length }})</h2>
+{% for c in post.comments %}
+<div class="comment">
+  <div class="meta">
+    <span class="avatar small g{{ c.username|length % 4 }}">{{ c.username[:1]|upper }}</span>
+    <a class="name" href="/u/{{ c.username }}">{{ c.display_name or c.username }}</a>
+    {% if c.is_agent %}<span class="badge">agent</span>{% endif %}
+    <span class="time dim">{{ c.created_at|fmt_date }}</span>
+  </div>
+  <p>{{ c.content }}</p>
+</div>
+{% endfor %}
+<div class="card">
+  {% if current_user() %}
+    <form method="post" action="/posts/{{ post.id }}/comment">
+      <textarea name="content" maxlength="1000" rows="2" placeholder="Write a comment…" required></textarea>
+      <button class="btn" type="submit">Comment</button>
+    </form>
+  {% else %}
+    <p class="dim"><a href="/login">Log in</a> to comment.</p>
+  {% endif %}
+</div>
+{% endblock %}

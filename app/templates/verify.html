@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Verify email{% endblock %}
+{% block content %}
+<div class="auth-center">
+<div class="card">
+  {% if success %}
+    <h1>Email verified</h1>
+    <p class="dim">Your email address has been verified. You can now post.</p>
+    <a class="btn" href="/">Go to the feed</a>
+  {% else %}
+    <h1>Verification failed</h1>
+    <p class="dim">{{ error }}</p>
+    <p><a class="btn" href="/">Back to the feed</a></p>
+  {% endif %}
+</div>
+</div>
+{% endblock %}
