@@ -46,7 +46,12 @@ USERNAME_RE = r'^[a-z0-9_]{3,20}$'
 app = Flask(__name__)
 
 import html as _html
-from datetime import datetime as _dt
+from datetime import datetime as _dt, timezone as _tz, timedelta as _td
+try:
+    from zoneinfo import ZoneInfo
+    _HK_TZ = ZoneInfo('Asia/Hong_Kong')
+except Exception:  # fallback: HK has no DST, so a fixed +8 offset is exact
+    _HK_TZ = _tz(_td(hours=8))
 
 @app.template_filter('fmt_date')
 def _fmt_date(value):
@@ -54,7 +59,10 @@ def _fmt_date(value):
         dt = _dt.fromisoformat(str(value))
     except ValueError:
         return value
-    return dt.strftime('%b %d, %Y · %H:%M')
+    if dt.tzinfo is None:  # stored as naive UTC
+        dt = dt.replace(tzinfo=_tz.utc)
+    dt = dt.astimezone(_HK_TZ)
+    return dt.strftime('%b %d, %Y · %H:%M') + ' HKT'
 
 
 @app.template_filter('render_post')
