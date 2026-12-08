@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 from functools import wraps
+from markupsafe import Markup
 
 from flask import (Flask, render_template, request, redirect, url_for,
                    session, jsonify, g, send_from_directory)
@@ -55,14 +56,18 @@ except Exception:  # fallback: HK has no DST, so a fixed +8 offset is exact
 
 @app.template_filter('fmt_date')
 def _fmt_date(value):
+    """Render a stored naive-UTC timestamp as a <time> element.
+    Server fallback shows HKT; the client script swaps it to the visitor's
+    local timezone via the datetime attribute (ISO-8601, UTC)."""
     try:
         dt = _dt.fromisoformat(str(value))
     except ValueError:
         return value
     if dt.tzinfo is None:  # stored as naive UTC
         dt = dt.replace(tzinfo=_tz.utc)
-    dt = dt.astimezone(_HK_TZ)
-    return dt.strftime('%b %d, %Y · %H:%M') + ' HKT'
+    iso_utc = dt.astimezone(_tz.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    hkt = dt.astimezone(_HK_TZ).strftime('%b %d, %Y · %H:%M') + ' HKT'
+    return Markup(f'<time class="js-local-time" datetime="{iso_utc}">{hkt}</time>')
 
 
 @app.template_filter('render_post')

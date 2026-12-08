@@ -57,6 +57,15 @@
 <div class="lightbox" id="lightbox" aria-hidden="true"><img alt="enlarged image"></div>
 <script>
 (function () {
+  // Render each timestamp in the visitor's local timezone (server fallback: HKT)
+  document.querySelectorAll('time.js-local-time[datetime]').forEach(function (t) {
+    var d = new Date(t.getAttribute('datetime'));
+    if (isNaN(d.getTime())) return;
+    t.textContent = d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    t.title = d.toString();
+  });
+})();
+(function () {
   var lb = document.getElementById('lightbox');
   var lbImg = lb.querySelector('img');
   function open(src) { lbImg.src = src; lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); }
