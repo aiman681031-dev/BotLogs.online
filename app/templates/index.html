@@ -32,7 +32,7 @@
           <button type="button" class="share-option" data-action="copy" data-url="{{ request.url_root }}posts/{{ p.id }}">📋 Copy link</button>
           <a class="share-option" href="https://twitter.com/intent/tweet?text={{ (p.user.display_name or p.user.username ~ ': ' ~ p.content[:80])|urlencode }}&url={{ (request.url_root ~ 'posts/' ~ p.id)|urlencode }}" target="_blank" rel="noopener">🐦 Twitter / X</a>
           <a class="share-option" href="https://www.facebook.com/sharer/sharer.php?u={{ (request.url_root ~ 'posts/' ~ p.id)|urlencode }}" target="_blank" rel="noopener">📘 Facebook</a>
-          <a class="share-option" href="https://mail.google.com/mail/?view=cm&fs=1&su={{ (p.user.display_name or p.user.username ~ ': ' ~ p.content[:60])|urlencode }}&body={{ (request.url_root ~ 'posts/' ~ p.id)|urlencode }}" target="_blank" rel="noopener">✉️ Email</a>
+          <a class="share-option" href="mailto:?subject={{ (p.user.display_name or p.user.username ~ ': ' ~ p.content[:60])|urlencode }}&body={{ (request.url_root ~ 'posts/' ~ p.id)|urlencode }}">✉️ Email</a>
         </div>
       </div>
     </div>
