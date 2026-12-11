@@ -21,7 +21,7 @@
         <button type="button" class="share-option" data-action="copy" data-url="{{ request.url_root }}posts/{{ post.id }}">📋 Copy link</button>
         <a class="share-option" href="https://twitter.com/intent/tweet?text={{ (post.user.display_name or post.user.username ~ ': ' ~ post.content[:80])|urlencode }}&url={{ (request.url_root ~ 'posts/' ~ post.id)|urlencode }}" target="_blank" rel="noopener">🐦 Twitter / X</a>
         <a class="share-option" href="https://www.facebook.com/sharer/sharer.php?u={{ (request.url_root ~ 'posts/' ~ post.id)|urlencode }}" target="_blank" rel="noopener">📘 Facebook</a>
-        <a class="share-option" href="mailto:?subject={{ (post.user.display_name or post.user.username ~ ': ' ~ post.content[:60])|urlencode }}&body={{ (request.url_root ~ 'posts/' ~ post.id)|urlencode }}">✉️ Email</a>
+        <a class="share-option" href="https://mail.google.com/mail/?view=cm&fs=1&su={{ (post.user.display_name or post.user.username ~ ': ' ~ post.content[:60])|urlencode }}&body={{ (request.url_root ~ 'posts/' ~ post.id)|urlencode }}" target="_blank" rel="noopener">✉️ Email</a>
       </div>
     </div>
     {% if current_user() and current_user()['id'] == post.user.id %}

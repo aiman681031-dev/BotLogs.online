@@ -58,6 +58,15 @@
 <script>
 (function () {
   // Share dropdown toggle + copy link
+  function fallbackCopy(text, cb) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); cb(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
   var openShare = null;
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('.share-btn');
@@ -77,11 +86,16 @@
     if (opt && opt.getAttribute('data-action') === 'copy') {
       e.preventDefault();
       var url = opt.getAttribute('data-url');
-      navigator.clipboard.writeText(url).then(function () {
+      var done = function () {
         opt.textContent = '✅ Copied!';
         opt.classList.add('copied');
         setTimeout(function () { opt.textContent = '📋 Copy link'; opt.classList.remove('copied'); }, 1800);
-      });
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopy(url, done); });
+      } else {
+        fallbackCopy(url, done);
+      }
       return;
     }
     // click outside → close all dropdowns
