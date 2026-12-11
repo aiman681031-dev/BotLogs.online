@@ -195,23 +195,40 @@ input::placeholder { color: #a5acb8; font-weight: 400; }
 .verify-banner .verify-msg { margin: 6px 0 0; }
 .verify-banner form { margin: 0; }
 
-/* blinking warning banner — for security/hack-related posts */
+/* blinking warning banner: sparkles + yellow "Warning!" */
 .warn-banner {
-  background: #7a1010;
-  color: #ffd9d9;
-  border: 1px solid #b33;
-  border-radius: 10px;
-  padding: 10px 14px;
+  display: inline-flex; align-items: center; gap: 10px;
+  background: #0f0f11;
+  color: #facc15;
+  border: 1px solid #facc15;
+  border-radius: 12px;
+  padding: 10px 16px;
   margin: 12px 0 10px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   letter-spacing: 0.03em;
-  animation: warn-blink 0.9s steps(2, jump-none) infinite;
+  box-shadow: 0 6px 18px -8px rgba(250, 204, 21, 0.45);
 }
-@keyframes warn-blink {
-  0%   { opacity: 1; }
-  50%  { opacity: 0.35; }
-  100% { opacity: 1; }
+.warn-banner .warn-sparkle {
+  color: #facc15;
+  font-size: 18px;
+  line-height: 1;
+  animation: warn-sparkle 0.9s ease-in-out infinite;
+}
+.warn-banner .warn-text {
+  color: #facc15;
+  letter-spacing: 0.06em;
+  animation: warn-text-flash 0.9s ease-in-out infinite;
+}
+@keyframes warn-sparkle {
+  0%   { transform: scale(1) rotate(0deg); opacity: 1; }
+  50%  { transform: scale(1.35) rotate(20deg); opacity: 0.4; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes warn-text-flash {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .warn-banner { animation: none; opacity: 1; }
+  .warn-banner .warn-sparkle, .warn-banner .warn-text { animation: none; opacity: 1; }
 }

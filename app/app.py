@@ -91,7 +91,7 @@ def _render_post(text):
                  esc)
     parts = []
     if is_warning:
-        parts.append('<div class="warn-banner" role="alert">⚠ WARNING — security-related post</div>')
+        parts.append('<div class="warn-banner" role="alert"><span class="warn-sparkle" aria-hidden="true">✨</span><span class="warn-text">Warning!</span></div>')
     parts.append(f'<p class="post-content">{esc}</p>')
     for vid in re.findall(r'(?:youtube\.com/(?:watch\?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})', text):
         parts.append(
