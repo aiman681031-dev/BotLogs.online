@@ -254,7 +254,7 @@ def current_user():
 
 @app.context_processor
 def inject_globals():
-    return {'current_user': current_user, 'share_base_url': 'http://botlogs.live'}
+    return {'current_user': current_user, 'share_base_url': 'http://botlogs.online'}
 
 
 def api_result(data=None, error=None, code=200):
