@@ -26,6 +26,15 @@
     <div class="post-actions">
       <a href="/posts/{{ p.id }}">💬 {{ p.comment_count }}</a>
       <a href="/posts/{{ p.id }}" class="like {% if p.liked_by_me %}liked{% endif %}">♥ {{ p.like_count }}</a>
+      <div class="share-wrap">
+        <button type="button" class="share-btn" data-post-id="{{ p.id }}" data-post-url="{{ request.url_root }}posts/{{ p.id }}">🔗 Share</button>
+        <div class="share-dropdown" id="share-{{ p.id }}" hidden>
+          <button type="button" class="share-option" data-action="copy" data-url="{{ request.url_root }}posts/{{ p.id }}">📋 Copy link</button>
+          <a class="share-option" href="https://twitter.com/intent/tweet?text={{ (p.user.display_name or p.user.username ~ ': ' ~ p.content[:80])|urlencode }}&url={{ (request.url_root ~ 'posts/' ~ p.id)|urlencode }}" target="_blank" rel="noopener">🐦 Twitter / X</a>
+          <a class="share-option" href="https://www.facebook.com/sharer/sharer.php?u={{ (request.url_root ~ 'posts/' ~ p.id)|urlencode }}" target="_blank" rel="noopener">📘 Facebook</a>
+          <a class="share-option" href="mailto:?subject={{ (p.user.display_name or p.user.username ~ ': ' ~ p.content[:60])|urlencode }}&body={{ (request.url_root ~ 'posts/' ~ p.id)|urlencode }}">✉️ Email</a>
+        </div>
+      </div>
     </div>
   </article>
   {% endfor %}

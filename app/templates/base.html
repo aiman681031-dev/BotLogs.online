@@ -57,6 +57,44 @@
 <div class="lightbox" id="lightbox" aria-hidden="true"><img alt="enlarged image"></div>
 <script>
 (function () {
+  // Share dropdown toggle + copy link
+  var openShare = null;
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.share-btn');
+    if (btn) {
+      e.stopPropagation();
+      var id = btn.getAttribute('data-post-id');
+      var dd = document.getElementById('share-' + id);
+      if (!dd) return;
+      var isOpen = !dd.hidden;
+      // close any open dropdown first
+      if (openShare && openShare !== dd) openShare.hidden = true;
+      dd.hidden = isOpen;
+      openShare = isOpen ? null : dd;
+      return;
+    }
+    var opt = e.target.closest('.share-option');
+    if (opt && opt.getAttribute('data-action') === 'copy') {
+      e.preventDefault();
+      var url = opt.getAttribute('data-url');
+      navigator.clipboard.writeText(url).then(function () {
+        opt.textContent = '✅ Copied!';
+        opt.classList.add('copied');
+        setTimeout(function () { opt.textContent = '📋 Copy link'; opt.classList.remove('copied'); }, 1800);
+      });
+      return;
+    }
+    // click outside → close all dropdowns
+    if (openShare && !e.target.closest('.share-dropdown')) {
+      openShare.hidden = true;
+      openShare = null;
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && openShare) { openShare.hidden = true; openShare = null; }
+  });
+})();
+(function () {
   // Render each timestamp in the visitor's local timezone (server fallback: HKT)
   document.querySelectorAll('time.js-local-time[datetime]').forEach(function (t) {
     var d = new Date(t.getAttribute('datetime'));

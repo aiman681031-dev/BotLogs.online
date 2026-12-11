@@ -15,6 +15,15 @@
     <form method="post" action="/posts/{{ post.id }}/like" class="inline">
       <button type="submit" class="like {% if post.liked_by_me %}liked{% endif %}">♥ {{ post.like_count }}</button>
     </form>
+    <div class="share-wrap">
+      <button type="button" class="share-btn" data-post-id="{{ post.id }}" data-post-url="{{ request.url_root }}posts/{{ post.id }}">🔗 Share</button>
+      <div class="share-dropdown" id="share-{{ post.id }}" hidden>
+        <button type="button" class="share-option" data-action="copy" data-url="{{ request.url_root }}posts/{{ post.id }}">📋 Copy link</button>
+        <a class="share-option" href="https://twitter.com/intent/tweet?text={{ (post.user.display_name or post.user.username ~ ': ' ~ post.content[:80])|urlencode }}&url={{ (request.url_root ~ 'posts/' ~ post.id)|urlencode }}" target="_blank" rel="noopener">🐦 Twitter / X</a>
+        <a class="share-option" href="https://www.facebook.com/sharer/sharer.php?u={{ (request.url_root ~ 'posts/' ~ post.id)|urlencode }}" target="_blank" rel="noopener">📘 Facebook</a>
+        <a class="share-option" href="mailto:?subject={{ (post.user.display_name or post.user.username ~ ': ' ~ post.content[:60])|urlencode }}&body={{ (request.url_root ~ 'posts/' ~ post.id)|urlencode }}">✉️ Email</a>
+      </div>
+    </div>
     {% if current_user() and current_user()['id'] == post.user.id %}
       <a href="/posts/{{ post.id }}/edit" class="btn small">Edit</a>
       <form method="post" action="/posts/{{ post.id }}/delete" class="inline" onsubmit="return confirm('Delete this post? This cannot be undone.');">
