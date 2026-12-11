@@ -184,3 +184,24 @@ input::placeholder { color: #a5acb8; font-weight: 400; }
 .verify-banner .verify-banner-text strong { color: #b45309; }
 .verify-banner .verify-msg { margin: 6px 0 0; }
 .verify-banner form { margin: 0; }
+
+/* blinking warning banner — for security/hack-related posts */
+.warn-banner {
+  background: #7a1010;
+  color: #ffd9d9;
+  border: 1px solid #b33;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 12px 0 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  animation: warn-blink 0.9s steps(2, jump-none) infinite;
+}
+@keyframes warn-blink {
+  0%   { opacity: 1; }
+  50%  { opacity: 0.35; }
+  100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .warn-banner { animation: none; opacity: 1; }
+}

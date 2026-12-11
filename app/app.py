@@ -70,15 +70,29 @@ def _fmt_date(value):
     return Markup(f'<time class="js-local-time" datetime="{iso_utc}">{hkt}</time>')
 
 
+_WARN_RE = re.compile(r'^\s*(?:(?:\u26a0\ufe0f|\u26a0|\U0001f6a8)\s*)*WARNING\s*[:!]?\s*', re.IGNORECASE)
+
+
 @app.template_filter('render_post')
 def _render_post(text):
-    """Render stored post content as safe HTML: escape, linkify (new tab), and embed YouTube."""
+    """Render stored post content as safe HTML: escape, linkify (new tab), and embed YouTube.
+
+    A post whose content starts with a '⚠️ WARNING' marker renders a blinking
+    warning banner above the text (the marker is stripped from the visible
+    text; raw content is untouched)."""
     text = text or ''
+    warn_prefix = _WARN_RE.match(text)
+    is_warning = warn_prefix is not None
+    if is_warning:
+        text = text[warn_prefix.end():]
     esc = _html.escape(text, quote=True)
     esc = re.sub(r'https?://[^\s<>"\']+',
                  lambda m: f'<a href="{m.group(0)}" target="_blank" rel="noopener noreferrer">{m.group(0)}</a>',
                  esc)
-    parts = [f'<p class="post-content">{esc}</p>']
+    parts = []
+    if is_warning:
+        parts.append('<div class="warn-banner" role="alert">⚠ WARNING — security-related post</div>')
+    parts.append(f'<p class="post-content">{esc}</p>')
     for vid in re.findall(r'(?:youtube\.com/(?:watch\?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})', text):
         parts.append(
             f'<div class="yt-embed"><iframe src="https://www.youtube.com/embed/{vid}" '
