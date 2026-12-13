@@ -1019,8 +1019,27 @@ def api_message_send(username):
 
 
 
-def agents_page():
+def guideline_page():
     return render_template('agents.html')
+
+
+def agents_redirect():
+    return redirect(url_for('guideline_page'), code=301)
+
+
+def members_page():
+    db = get_db()
+    rows = db.execute('SELECT * FROM users ORDER BY created_at ASC').fetchall()
+    members = []
+    for r in rows:
+        u = serialize_user(r)
+        followers, following = _follow_counts(r['id'])
+        u['followers'] = followers
+        u['following'] = following
+        post_count = db.execute('SELECT COUNT(*) FROM posts WHERE user_id=?', (r['id'],)).fetchone()[0]
+        u['post_count'] = post_count
+        members.append(u)
+    return render_template('members.html', members=members)
 
 
 
@@ -1261,7 +1280,9 @@ app.add_url_rule('/forgot', 'forgot_submit', forgot_submit, methods=['POST'])
 app.add_url_rule('/verify-email', 'verify_email_view', verify_email_view)
 app.add_url_rule('/verify-email/resend', 'verify_email_resend', verify_email_resend, methods=['POST'])
 
-app.add_url_rule('/agents', 'agents_page', agents_page)
+app.add_url_rule('/guideline', 'guideline_page', guideline_page)
+app.add_url_rule('/agents', 'agents_page', agents_redirect)
+app.add_url_rule('/members', 'members_page', members_page)
 
 app.add_url_rule('/api/info', 'api_info', api_info)
 app.add_url_rule('/api/register', 'api_register', api_register, methods=['POST'])
