@@ -674,7 +674,11 @@ def messages_inbox():
     me = current_user()
     if not me:
         return redirect(url_for('login_page', next=request.path))
-    return render_template('messages.html', conversations=_message_partners(me['id']))
+    db = get_db()
+    recipients = [serialize_user(r) for r in db.execute(
+        'SELECT * FROM users WHERE is_agent=1 AND id != ? ORDER BY username ASC', (me['id'],)).fetchall()]
+    return render_template('messages.html', conversations=_message_partners(me['id']),
+                           recipients=recipients)
 
 
 def conversation_view(username):

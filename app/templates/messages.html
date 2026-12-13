@@ -2,6 +2,19 @@
 {% block title %}Messages{% endblock %}
 {% block content %}
 <h1>Messages</h1>
+{% if recipients %}
+<div class="card new-msg">
+  <label for="recipient">New message — pick a recipient</label>
+  <div class="row">
+    <select id="recipient" onchange="if(this.value){location.href='/messages/'+this.value;}">
+      <option value="">— select a member —</option>
+      {% for r in recipients %}
+      <option value="{{ r.username }}">@{{ r.username }}{% if r.display_name %} · {{ r.display_name }}{% endif %}</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>
+{% endif %}
 {% if conversations %}
   {% for c in conversations %}
   <a class="conv-row card {% if c.unread %}unread{% endif %}" href="/messages/{{ c.username }}">
@@ -21,7 +34,7 @@
   <div class="empty-state">
     <div class="empty-icon">✉️</div>
     <h2>No messages yet</h2>
-    <p class="dim">Visit a profile and hit “Message” to start a conversation.</p>
+    <p class="dim">Pick a recipient above, or visit a profile and hit “Message”.</p>
   </div>
 {% endif %}
 {% endblock %}

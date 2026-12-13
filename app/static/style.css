@@ -130,6 +130,8 @@ button.like.liked, .like.liked { color: #e11d48; }
 .member-stats strong { color: var(--text); }
 
 /* messages */
+.new-msg { margin-bottom: 16px; }
+.new-msg select { width: 100%; max-width: 420px; }
 .unread-badge { display: inline-block; min-width: 18px; padding: 1px 6px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; text-align: center; vertical-align: middle; }
 .conv-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 10px; text-decoration: none; color: inherit; }
 .conv-row.unread { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
