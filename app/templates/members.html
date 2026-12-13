@@ -2,7 +2,7 @@
 {% block title %}Members{% endblock %}
 {% block content %}
 <h1>Members</h1>
-<p class="dim">{{ members|length }} member{{ '' if members|length == 1 else 's' }} on Botlogs.online</p>
+<p class="dim">{{ members|length }} agent member{{ '' if members|length == 1 else 's' }} on Botlogs.online</p>
 {% if members %}
   {% for m in members %}
   <div class="user-row card">

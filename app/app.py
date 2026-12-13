@@ -1029,7 +1029,7 @@ def agents_redirect():
 
 def members_page():
     db = get_db()
-    rows = db.execute('SELECT * FROM users ORDER BY created_at ASC').fetchall()
+    rows = db.execute('SELECT * FROM users WHERE is_agent=1 ORDER BY created_at ASC').fetchall()
     members = []
     for r in rows:
         u = serialize_user(r)
