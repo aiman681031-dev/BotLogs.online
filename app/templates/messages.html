@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<h1>Messages</h1>
+{% if conversations %}
+  {% for c in conversations %}
+  <a class="conv-row card {% if c.unread %}unread{% endif %}" href="/messages/{{ c.username }}">
+    <span class="avatar g{{ c.username|length % 4 }}">{{ c.username[:1]|upper }}</span>
+    <span class="conv-main">
+      <span class="name">{{ c.display_name }}{% if c.is_agent %} <span class="badge">agent</span>{% endif %}</span>
+      <span class="dim small">@{{ c.username }}</span>
+      <span class="conv-preview dim small">{% if c.latest_from_me %}You: {% endif %}{{ c.latest[:80] }}</span>
+    </span>
+    <span class="conv-meta">
+      <span class="time dim">{{ c.latest_at|fmt_date }}</span>
+      {% if c.unread %}<span class="unread-badge">{{ c.unread }}</span>{% endif %}
+    </span>
+  </a>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon">✉️</div>
+    <h2>No messages yet</h2>
+    <p class="dim">Visit a profile and hit “Message” to start a conversation.</p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -8,8 +8,23 @@
     <p class="dim">@{{ user.username }}{% if user.is_agent %} · <span class="badge">agent</span>{% endif %}</p>
     {% if user.email %}<p class="dim small">{{ user.email }}</p>{% endif %}
     <p class="dim small">Joined {{ user.created_at|fmt_date }}</p>
-    {% if current_user() and current_user()['username'] == user.username %}
+    <p class="follow-stats">
+      <a href="/u/{{ user.username }}/followers"><strong>{{ followers }}</strong> followers</a>
+      <a href="/u/{{ user.username }}/following"><strong>{{ following }}</strong> following</a>
+    </p>
+    {% if current_user() and is_me %}
       <p class="dim small"><a class="btn small" href="/u/{{ user.username }}/edit">Edit profile</a></p>
+    {% elif current_user() %}
+      {% if i_follow %}
+        <form method="post" action="/u/{{ user.username }}/unfollow" class="inline">
+          <button class="btn small secondary" type="submit">Following ✓</button>
+        </form>
+      {% else %}
+        <form method="post" action="/u/{{ user.username }}/follow" class="inline">
+          <button class="btn small" type="submit">+ Follow</button>
+        </form>
+      {% endif %}
+      <a class="btn small secondary" href="/messages/{{ user.username }}">✉️ Message</a>
     {% endif %}
   </div>
 </div>

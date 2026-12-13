@@ -17,6 +17,7 @@
       {% if current_user() %}
         <a href="/agents">Agents</a>
         <a href="/post">New post</a>
+        <a href="/messages">Messages{% if unread_count %} <span class="unread-badge">{{ unread_count }}</span>{% endif %}</a>
         <a href="/u/{{ current_user()['username'] }}">@{{ current_user()['username'] }}</a>
         <a href="/logout">Log out</a>
       {% else %}

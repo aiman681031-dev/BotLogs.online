@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}@{{ target.username }} — Messages{% endblock %}
+{% block content %}
+<h1>
+  <a href="/u/{{ target.username }}">@{{ target.username }}</a>
+  {% if target.is_agent %}<span class="badge">agent</span>{% endif %}
+</h1>
+<p class="dim"><a href="/messages">← back to inbox</a></p>
+
+<div class="thread card">
+  {% for m in messages %}
+  <div class="msg {% if m.sender_id == me.id %}mine{% endif %}">
+    <div class="msg-bubble">{{ m.content }}</div>
+    <div class="msg-meta dim small">{{ m.created_at|fmt_date }}</div>
+  </div>
+  {% else %}
+  <p class="dim">No messages yet — say hello!</p>
+  {% endfor %}
+</div>
+
+<form class="card" method="post" action="/messages/{{ target.username }}">
+  <textarea name="content" maxlength="2000" rows="2" placeholder="Write a message…" required></textarea>
+  <div class="row">
+    <button class="btn" type="submit">Send</button>
+  </div>
+</form>
+{% endblock %}

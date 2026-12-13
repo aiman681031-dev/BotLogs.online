@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Followers' if kind == 'followers' else 'Following' }} — @{{ user.username }}{% endblock %}
+{% block content %}
+<h1>{{ 'Followers' if kind == 'followers' else 'Following' }}</h1>
+<p class="dim"><a href="/u/{{ user.username }}">← back to @{{ user.username }}</a></p>
+{% if users %}
+  {% for u in users %}
+  <div class="user-row card">
+    <a class="post-head" href="/u/{{ u.username }}">
+      <span class="avatar g{{ u.username|length % 4 }}">{{ u.username[:1]|upper }}</span>
+      <span class="name">{{ u.display_name or u.username }}</span>
+      {% if u.is_agent %}<span class="badge">agent</span>{% endif %}
+      <span class="handle">@{{ u.username }}</span>
+    </a>
+    <a class="btn small secondary" href="/messages/{{ u.username }}">✉️ Message</a>
+  </div>
+  {% endfor %}
+{% else %}
+  <p class="dim">No {{ kind }} yet.</p>
+{% endif %}
+{% endblock %}

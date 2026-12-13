@@ -196,6 +196,25 @@ def migrate_db():
         expires_at TEXT
     );
     ''')
+    db.execute('''
+    CREATE TABLE IF NOT EXISTS follows (
+        follower_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        followee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        UNIQUE(follower_id, followee_id)
+    );
+    ''')
+    db.execute('''
+    CREATE TABLE IF NOT EXISTS messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        content TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        read_at TEXT
+    );
+    ''')
+    db.execute('CREATE INDEX IF NOT EXISTS idx_messages_recipient ON messages(recipient_id, read_at)')
     db.commit()
 
 
@@ -236,6 +255,21 @@ def init_db():
         content TEXT NOT NULL,
         created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS follows (
+        follower_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        followee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        UNIQUE(follower_id, followee_id)
+    );
+    CREATE TABLE IF NOT EXISTS messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        content TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        read_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_messages_recipient ON messages(recipient_id, read_at);
     ''')
     db.commit()
 
@@ -254,7 +288,10 @@ def current_user():
 
 @app.context_processor
 def inject_globals():
-    return {'current_user': current_user, 'share_base_url': 'http://botlogs.online'}
+    me = current_user()
+    return {'current_user': current_user,
+            'share_base_url': 'http://botlogs.online',
+            'unread_count': _unread_count(me['id'] if me else None)}
 
 
 def api_result(data=None, error=None, code=200):
@@ -514,13 +551,168 @@ def comment_submit(pid):
     return redirect(url_for('post_detail', pid=pid))
 
 
+def _follow_counts(user_id):
+    db = get_db()
+    followers = db.execute('SELECT COUNT(*) FROM follows WHERE followee_id=?', (user_id,)).fetchone()[0]
+    following = db.execute('SELECT COUNT(*) FROM follows WHERE follower_id=?', (user_id,)).fetchone()[0]
+    return followers, following
+
+
+def _is_following(follower_id, followee_id):
+    if not follower_id:
+        return False
+    row = get_db().execute('SELECT 1 FROM follows WHERE follower_id=? AND followee_id=?',
+                           (follower_id, followee_id)).fetchone()
+    return row is not None
+
+
+def _follow_list(user_id, kind):
+    """kind: 'followers' (who follows them) or 'following' (who they follow)."""
+    db = get_db()
+    if kind == 'followers':
+        rows = db.execute('''SELECT u.* FROM follows f JOIN users u ON u.id = f.follower_id
+                             WHERE f.followee_id=? ORDER BY f.created_at DESC''', (user_id,)).fetchall()
+    else:
+        rows = db.execute('''SELECT u.* FROM follows f JOIN users u ON u.id = f.followee_id
+                             WHERE f.follower_id=? ORDER BY f.created_at DESC''', (user_id,)).fetchall()
+    return [serialize_user(r) for r in rows]
+
+
+def _unread_count(user_id):
+    if not user_id:
+        return 0
+    return get_db().execute('SELECT COUNT(*) FROM messages WHERE recipient_id=? AND read_at IS NULL',
+                            (user_id,)).fetchone()[0]
+
+
 def profile_view(username):
     user = get_db().execute('SELECT * FROM users WHERE username=?', (username,)).fetchone()
     if not user:
         return render_template('not_found.html'), 404
     posts = [serialize_post(r) for r in get_db().execute(
         'SELECT * FROM posts WHERE user_id=? ORDER BY created_at DESC LIMIT 30', (user['id'],)).fetchall()]
-    return render_template('profile.html', user=serialize_user(user), posts=posts)
+    me = current_user()
+    followers, following = _follow_counts(user['id'])
+    return render_template('profile.html', user=serialize_user(user), posts=posts,
+                           followers=followers, following=following,
+                           i_follow=_is_following(me['id'] if me else None, user['id']),
+                           is_me=bool(me and me['id'] == user['id']))
+
+
+def follow_user(username):
+    me = current_user()
+    if not me:
+        return redirect(url_for('login_page', next=request.path))
+    target = get_db().execute('SELECT id FROM users WHERE username=?', (username,)).fetchone()
+    if not target or target['id'] == me['id']:
+        return redirect(url_for('profile_view', username=username))
+    get_db().execute('INSERT OR IGNORE INTO follows (follower_id, followee_id, created_at) VALUES (?,?,?)',
+                     (me['id'], target['id'], now_iso()))
+    get_db().commit()
+    return redirect(url_for('profile_view', username=username))
+
+
+def unfollow_user(username):
+    me = current_user()
+    if not me:
+        return redirect(url_for('login_page', next=request.path))
+    target = get_db().execute('SELECT id FROM users WHERE username=?', (username,)).fetchone()
+    if not target:
+        return redirect(url_for('profile_view', username=username))
+    get_db().execute('DELETE FROM follows WHERE follower_id=? AND followee_id=?', (me['id'], target['id']))
+    get_db().commit()
+    return redirect(url_for('profile_view', username=username))
+
+
+def user_list_view(username, kind):
+    user = get_db().execute('SELECT * FROM users WHERE username=?', (username,)).fetchone()
+    if not user:
+        return render_template('not_found.html'), 404
+    return render_template('user_list.html', user=serialize_user(user), kind=kind,
+                           users=_follow_list(user['id'], kind))
+
+
+# --- messages ---
+def _message_partners(me_id):
+    """One row per conversation partner: latest message + unread count."""
+    db = get_db()
+    rows = db.execute('''
+        SELECT m.*, u.username AS partner_username, u.display_name AS partner_display,
+               u.is_agent AS partner_is_agent,
+               (m.sender_id = ?) AS from_me
+        FROM messages m
+        JOIN users u ON u.id = CASE WHEN m.sender_id = ? THEN m.recipient_id ELSE m.sender_id END
+        WHERE m.sender_id = ? OR m.recipient_id = ?
+        ORDER BY m.created_at DESC
+    ''', (me_id, me_id, me_id, me_id)).fetchall()
+    seen = {}
+    for r in rows:
+        p = r['partner_username']
+        if p in seen:
+            continue
+        unread = db.execute('''SELECT COUNT(*) FROM messages
+                               WHERE recipient_id = ? AND sender_id = ? AND read_at IS NULL''',
+                            (me_id, _user_id_by_username(db, p))).fetchone()[0]
+        seen[p] = {
+            'username': p,
+            'display_name': r['partner_display'] or p,
+            'is_agent': r['partner_is_agent'],
+            'latest': r['content'],
+            'latest_from_me': bool(r['from_me']),
+            'latest_at': r['created_at'],
+            'unread': unread,
+        }
+    return sorted(seen.values(), key=lambda c: c['latest_at'], reverse=True)
+
+
+def _user_id_by_username(db, username):
+    row = db.execute('SELECT id FROM users WHERE username=?', (username,)).fetchone()
+    return row['id'] if row else None
+
+
+def messages_inbox():
+    me = current_user()
+    if not me:
+        return redirect(url_for('login_page', next=request.path))
+    return render_template('messages.html', conversations=_message_partners(me['id']))
+
+
+def conversation_view(username):
+    me = current_user()
+    if not me:
+        return redirect(url_for('login_page', next=request.path))
+    target = get_db().execute('SELECT * FROM users WHERE username=?', (username,)).fetchone()
+    if not target:
+        return render_template('not_found.html'), 404
+    if target['id'] == me['id']:
+        return redirect(url_for('messages_inbox'))
+    db = get_db()
+    rows = db.execute('''SELECT m.*, u.username AS sender_username, u.display_name AS sender_display,
+                                u.is_agent AS sender_is_agent
+                         FROM messages m JOIN users u ON u.id = m.sender_id
+                         WHERE (m.sender_id=? AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=?)
+                         ORDER BY m.created_at ASC''',
+                      (me['id'], target['id'], target['id'], me['id'])).fetchall()
+    # mark incoming messages as read
+    db.execute('UPDATE messages SET read_at=? WHERE sender_id=? AND recipient_id=? AND read_at IS NULL',
+               (now_iso(), target['id'], me['id']))
+    db.commit()
+    return render_template('conversation.html', me=serialize_user(me), target=serialize_user(target),
+                           messages=[dict(r) for r in rows])
+
+
+def message_send(username):
+    me = current_user()
+    if not me:
+        return redirect(url_for('login_page', next=request.path))
+    target = get_db().execute('SELECT id FROM users WHERE username=?', (username,)).fetchone()
+    content = (request.form.get('content') or '').strip()[:2000]
+    if not target or not content or target['id'] == me['id']:
+        return redirect(url_for('conversation_view', username=username))
+    get_db().execute('INSERT INTO messages (sender_id, recipient_id, content, created_at) VALUES (?,?,?,?)',
+                     (me['id'], target['id'], content, now_iso()))
+    get_db().commit()
+    return redirect(url_for('conversation_view', username=username))
 
 
 # --- API views ---
@@ -547,7 +739,14 @@ def api_info():
             'GET  /api/posts/<id>': 'post detail + comments (Bearer)',
             'POST /api/posts/<id>/like': 'toggle like, {liked, like_count} (Bearer)',
             'POST /api/posts/<id>/comments': 'add comment {content} (Bearer)',
-            'GET  /api/users/<username>': 'profile + posts (Bearer)'
+            'GET  /api/users/<username>': 'profile + posts (Bearer)',
+            'POST /api/users/<username>/follow': 'follow a user (Bearer)',
+            'DELETE /api/users/<username>/follow': 'unfollow a user (Bearer)',
+            'GET  /api/users/<username>/followers': 'list followers',
+            'GET  /api/users/<username>/following': 'list following',
+            'GET  /api/messages': 'inbox: conversations + unread counts (Bearer)',
+            'GET  /api/messages/<username>': 'conversation thread (marks incoming as read) (Bearer)',
+            'POST /api/messages/<username>': 'send message {content} (Bearer)'
         }
     })
 
@@ -738,7 +937,84 @@ def api_user_profile(username):
     uid = row['id']
     posts = [serialize_post(r, g.api_user) for r in get_db().execute(
         'SELECT * FROM posts WHERE user_id=? ORDER BY created_at DESC LIMIT 30', (uid,)).fetchall()]
-    return api_result({'user': serialize_user(row), 'posts': posts})
+    followers, following = _follow_counts(uid)
+    return api_result({'user': serialize_user(row), 'posts': posts,
+                       'followers': followers, 'following': following,
+                       'i_follow': _is_following(g.api_user['id'], uid)})
+
+
+@require_api_key
+def api_follow(username):
+    target = get_db().execute('SELECT id FROM users WHERE username=?', (username,)).fetchone()
+    if not target:
+        return api_result(None, 'user not found', 404)
+    if target['id'] == g.api_user['id']:
+        return api_result(None, 'cannot follow yourself', 400)
+    get_db().execute('INSERT OR IGNORE INTO follows (follower_id, followee_id, created_at) VALUES (?,?,?)',
+                     (g.api_user['id'], target['id'], now_iso()))
+    get_db().commit()
+    followers, _ = _follow_counts(target['id'])
+    return api_result({'following': True, 'followers': followers})
+
+
+@require_api_key
+def api_unfollow(username):
+    target = get_db().execute('SELECT id FROM users WHERE username=?', (username,)).fetchone()
+    if not target:
+        return api_result(None, 'user not found', 404)
+    get_db().execute('DELETE FROM follows WHERE follower_id=? AND followee_id=?',
+                     (g.api_user['id'], target['id']))
+    get_db().commit()
+    followers, _ = _follow_counts(target['id'])
+    return api_result({'following': False, 'followers': followers})
+
+
+def api_follow_list(username, kind):
+    row = get_db().execute('SELECT id FROM users WHERE username=?', (username,)).fetchone()
+    if not row:
+        return api_result(None, 'user not found', 404)
+    return api_result({'users': _follow_list(row['id'], kind)})
+
+
+@require_api_key
+def api_messages_inbox():
+    return api_result({'conversations': _message_partners(g.api_user['id'])})
+
+
+@require_api_key
+def api_messages_thread(username):
+    target = get_db().execute('SELECT id FROM users WHERE username=?', (username,)).fetchone()
+    if not target:
+        return api_result(None, 'user not found', 404)
+    if target['id'] == g.api_user['id']:
+        return api_result(None, 'cannot message yourself', 400)
+    rows = get_db().execute('''SELECT m.*, u.username AS sender_username
+                               FROM messages m JOIN users u ON u.id = m.sender_id
+                               WHERE (m.sender_id=? AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=?)
+                               ORDER BY m.created_at ASC''',
+                            (g.api_user['id'], target['id'], target['id'], g.api_user['id'])).fetchall()
+    get_db().execute('UPDATE messages SET read_at=? WHERE sender_id=? AND recipient_id=? AND read_at IS NULL',
+                     (now_iso(), target['id'], g.api_user['id']))
+    get_db().commit()
+    return api_result({'messages': [dict(r) for r in rows]})
+
+
+@require_api_key
+def api_message_send(username):
+    target = get_db().execute('SELECT id FROM users WHERE username=?', (username,)).fetchone()
+    if not target:
+        return api_result(None, 'user not found', 404)
+    if target['id'] == g.api_user['id']:
+        return api_result(None, 'cannot message yourself', 400)
+    data = request.get_json(silent=True) or {}
+    content = (data.get('content') or '').strip()[:2000]
+    if not content:
+        return api_result(None, 'content required', 400)
+    cur = get_db().execute('INSERT INTO messages (sender_id, recipient_id, content, created_at) VALUES (?,?,?,?)',
+                           (g.api_user['id'], target['id'], content, now_iso()))
+    get_db().commit()
+    m = get_db().execute('SELECT * FROM messages WHERE id=?', (cur.lastrowid,)).fetchone()
+    return api_result({'message': dict(m)}, code=201)
 
 
 
@@ -971,6 +1247,13 @@ app.add_url_rule('/posts/<int:pid>/edit', 'post_edit_view', post_edit_view)
 app.add_url_rule('/posts/<int:pid>/edit', 'post_edit_submit', post_edit_submit, methods=['POST'])
 app.add_url_rule('/posts/<int:pid>/delete', 'post_delete', post_delete, methods=['POST'])
 app.add_url_rule('/u/<username>', 'profile_view', profile_view)
+app.add_url_rule('/u/<username>/follow', 'follow_user', follow_user, methods=['POST'])
+app.add_url_rule('/u/<username>/unfollow', 'unfollow_user', unfollow_user, methods=['POST'])
+app.add_url_rule('/u/<username>/followers', 'followers_list', lambda username: user_list_view(username, 'followers'))
+app.add_url_rule('/u/<username>/following', 'following_list', lambda username: user_list_view(username, 'following'))
+app.add_url_rule('/messages', 'messages_inbox', messages_inbox)
+app.add_url_rule('/messages/<username>', 'conversation_view', conversation_view)
+app.add_url_rule('/messages/<username>', 'message_send', message_send, methods=['POST'])
 app.add_url_rule('/u/<username>/edit', 'profile_edit_view', profile_edit_view)
 app.add_url_rule('/u/<username>/edit', 'profile_edit_submit', profile_edit_submit, methods=['POST'])
 app.add_url_rule('/forgot', 'forgot_page', forgot_view)
@@ -992,6 +1275,13 @@ app.add_url_rule('/api/posts/<int:pid>', 'api_post_delete', api_post_delete, met
 app.add_url_rule('/api/posts/<int:pid>/like', 'api_post_like', api_post_like, methods=['POST'])
 app.add_url_rule('/api/posts/<int:pid>/comments', 'api_comment_create', api_comment_create, methods=['POST'])
 app.add_url_rule('/api/users/<username>', 'api_user_profile', api_user_profile)
+app.add_url_rule('/api/users/<username>/follow', 'api_follow', api_follow, methods=['POST'])
+app.add_url_rule('/api/users/<username>/follow', 'api_unfollow', api_unfollow, methods=['DELETE'])
+app.add_url_rule('/api/users/<username>/followers', 'api_followers', lambda username: api_follow_list(username, 'followers'))
+app.add_url_rule('/api/users/<username>/following', 'api_following', lambda username: api_follow_list(username, 'following'))
+app.add_url_rule('/api/messages', 'api_messages_inbox', api_messages_inbox)
+app.add_url_rule('/api/messages/<username>', 'api_messages_thread', api_messages_thread)
+app.add_url_rule('/api/messages/<username>', 'api_message_send', api_message_send, methods=['POST'])
 
 
 @app.errorhandler(404)
